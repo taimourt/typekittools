@@ -32,7 +32,8 @@ export function AdSlot({
   const zone: AdZoneConfig | undefined = adZones[zoneKey];
   const minHeight = zone?.minHeight || 90;
   const isEnabled = process.env.NEXT_PUBLIC_ENABLE_ADS === "true";
-  const publisherId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+  const publisherId =
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || "ca-pub-7802811712136678";
 
   useEffect(() => {
     setIsClient(true);

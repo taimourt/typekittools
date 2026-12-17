@@ -1,34 +1,43 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Script from "next/script";
+import { useEffect } from "react";
 import { CookiePreferences } from "@/components/layout/cookie-consent";
 
-export function AdSenseScript() {
-  const [canLoadAdSense, setCanLoadAdSense] = useState<boolean>(false);
-  const publisherId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+declare global {
+  interface Window {
+    adsbygoogle?: any[] & { requestNonPersonalizedAds?: number };
+  }
+}
 
+/**
+ * Syncs Google AdSense personalization preference with user cookie consent.
+ * The AdSense loader script itself is rendered in `<head>` in `RootLayout`.
+ */
+export function AdSenseScript() {
   useEffect(() => {
-    // Check initial stored consent
+    const syncConsent = (advertisingAllowed: boolean) => {
+      try {
+        window.adsbygoogle = window.adsbygoogle || [];
+        window.adsbygoogle.requestNonPersonalizedAds = advertisingAllowed ? 0 : 1;
+      } catch {
+        // Fallback
+      }
+    };
+
     try {
       const stored = localStorage.getItem("typekit_cookie_consent");
       if (stored) {
         const pref = JSON.parse(stored) as CookiePreferences;
-        if (pref.advertising) {
-          setCanLoadAdSense(true);
-        }
+        syncConsent(Boolean(pref.advertising));
+      } else {
+        syncConsent(false);
       }
     } catch {
-      // Fallback
+      syncConsent(false);
     }
 
-    // Listen for consent updates
     const handleConsent = (e: CustomEvent<CookiePreferences>) => {
-      if (e.detail?.advertising) {
-        setCanLoadAdSense(true);
-      } else {
-        setCanLoadAdSense(false);
-      }
+      syncConsent(Boolean(e.detail?.advertising));
     };
 
     window.addEventListener("typekit-consent-update" as any, handleConsent);
@@ -37,17 +46,6 @@ export function AdSenseScript() {
     };
   }, []);
 
-  if (!publisherId || !canLoadAdSense) {
-    return null;
-  }
-
-  return (
-    <Script
-      id="adsbygoogle-init"
-      strategy="afterInteractive"
-      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`}
-      crossOrigin="anonymous"
-    />
-  );
+  return null;
 }
 
